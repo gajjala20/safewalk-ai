@@ -1,3 +1,4 @@
+import SmartRing from "@/pages/SmartRing";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, lazy, Suspense } from "react";
 import {
@@ -9,6 +10,17 @@ import {
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useAmbientAudio } from "@/hooks/useAmbientAudio";
 import type { IncidentPin } from "@/components/map/LiveMap";
+
+// Import view components
+import { DashboardView } from "@/components/views/DashboardView";
+import { LiveTrackingView } from "@/components/views/LiveTrackingView";
+import { AmbientListeningView } from "@/components/views/AmbientListeningView";
+import { SafeWordView } from "@/components/views/SafeWordView";
+import { ContactsView } from "@/components/views/ContactsView";
+import { JourneyHistoryView } from "@/components/views/JourneyHistoryView";
+import { CommunityMapView } from "@/components/views/CommunityMapView";
+import { SafetyTipsView } from "@/components/views/SafetyTipsView";
+import { SettingsView } from "@/components/views/SettingsView";
 
 const LiveMap = lazy(() => import("@/components/map/LiveMap").then(m => ({ default: m.LiveMap })));
 
@@ -40,6 +52,7 @@ function Dashboard() {
   const [threat, setThreat] = useState(false);
   const [incidents, setIncidents] = useState<IncidentPin[]>([]);
   const [geofenceRadius, setGeofenceRadius] = useState(500);
+  const [activeTab, setActiveTab] = useState<string>("Dashboard");
   const { pos } = useGeolocation(true);
   const audio = useAmbientAudio();
 
@@ -66,35 +79,76 @@ function Dashboard() {
 
   return (
     <div className="min-h-screen flex text-foreground">
-      <Sidebar />
+      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
       <div className="flex-1 ml-[280px] flex flex-col min-w-0">
         <Header onSOS={() => setSosOpen(true)} />
         <main className="flex-1 px-8 pb-12 pt-2">
           {threat && <ThreatBanner onClose={() => setThreat(false)} onSOS={() => { setThreat(false); setSosOpen(true); }} />}
-          <div className="grid grid-cols-12 gap-6">
-            {/* LEFT MAIN */}
-            <section className="col-span-12 xl:col-span-8 space-y-6">
-              <LiveLocationCard
-                mode={mode} onModeChange={setMode}
-                center={center} user={userPos}
-                incidents={incidents} geofenceRadius={geofenceRadius}
-              />
-              <SafeStatusBanner />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <SafeWordCard />
-                <QuickActions />
-              </div>
-              <JourneyHistory />
-              <BottomBanner />
-            </section>
-            {/* RIGHT COL */}
-            <aside className="col-span-12 xl:col-span-4 space-y-6">
-              <AmbientListening audio={audio} onSimulate={() => setThreat(true)} />
-              <TrustedContacts />
-              <GeofenceCard radius={geofenceRadius} onRadiusChange={setGeofenceRadius} />
-              <BuddyMatch />
-            </aside>
-          </div>
+          
+          {activeTab === "Dashboard" && (
+            <DashboardView
+              mode={mode}
+              setMode={setMode}
+              center={center}
+              userPos={userPos}
+              incidents={incidents}
+              geofenceRadius={geofenceRadius}
+              setGeofenceRadius={setGeofenceRadius}
+              audio={audio}
+              setThreat={setThreat}
+            />
+          )}
+
+          {activeTab === "Live Tracking" && (
+            <LiveTrackingView
+              center={center}
+              userPos={userPos}
+              incidents={incidents}
+              geofenceRadius={geofenceRadius}
+            />
+          )}
+
+          {activeTab === "Ambient Listening" && (
+            <AmbientListeningView
+              audio={audio}
+              onSimulate={() => setThreat(true)}
+            />
+          )}
+
+          {activeTab === "Safe Word" && (
+            <SafeWordView
+              onSimulate={() => setThreat(true)}
+            />
+          )}
+
+          {activeTab === "Contacts" && (
+            <ContactsView />
+          )}
+
+          {activeTab === "Journey History" && (
+            <JourneyHistoryView />
+          )}
+
+          {activeTab === "Community Map" && (
+            <CommunityMapView
+              center={center}
+              userPos={userPos}
+              incidents={incidents}
+              onDropPin={handleDropPin}
+              geofenceRadius={geofenceRadius}
+            />
+          )}
+
+          {activeTab === "Safety Tips" && (
+            <SafetyTipsView />
+          )}
+
+          {activeTab === "Settings" && (
+            <SettingsView />
+          )}
+          {activeTab === "Smart Ring" && (
+    <SmartRing />
+)}
         </main>
       </div>
 
@@ -105,18 +159,27 @@ function Dashboard() {
 }
 
 /* ---------------- Sidebar ---------------- */
-function Sidebar() {
+interface SidebarProps {
+  activeTab: string;
+  setActiveTab: (t: string) => void;
+}
+
+function Sidebar({ activeTab, setActiveTab }: SidebarProps) {
   const items = [
-    { icon: LayoutDashboard, label: "Dashboard", active: true },
-    { icon: MapPin, label: "Live Tracking" },
-    { icon: Ear, label: "Ambient Listening", live: true },
-    { icon: Lock, label: "Safe Word" },
-    { icon: Users, label: "Contacts" },
-    { icon: History, label: "Journey History" },
-    { icon: MapIcon, label: "Community Map" },
-    { icon: Lightbulb, label: "Safety Tips" },
-    { icon: Settings, label: "Settings" },
-  ];
+  { icon: LayoutDashboard, label: "Dashboard" },
+  { icon: MapPin, label: "Live Tracking" },
+  { icon: Ear, label: "Ambient Listening", live: true },
+  { icon: Lock, label: "Safe Word" },
+  { icon: Users, label: "Contacts" },
+  { icon: History, label: "Journey History" },
+  { icon: MapIcon, label: "Community Map" },
+
+  // NEW FEATURE
+  { icon: Shield, label: "Smart Ring" },
+
+  { icon: Lightbulb, label: "Safety Tips" },
+  { icon: Settings, label: "Settings" },
+];
   return (
     <aside className="fixed left-0 top-0 bottom-0 w-[280px] glass border-r border-white/5 flex flex-col z-30">
       <div className="px-6 pt-7 pb-5">
@@ -137,27 +200,31 @@ function Sidebar() {
       <nav className="px-3 flex-1 overflow-y-auto">
         <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground px-3 pb-2">Menu</div>
         <ul className="space-y-1">
-          {items.map((it) => (
-            <li key={it.label}>
-              <button
-                className={[
-                  "w-full group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200",
-                  it.active
-                    ? "bg-gradient-to-r from-[rgba(123,97,255,0.25)] to-[rgba(255,77,157,0.12)] text-white shadow-glow-purple border border-white/10"
-                    : "text-foreground/75 hover:bg-white/5 hover:text-white",
-                ].join(" ")}
-              >
-                <it.icon className={"w-4.5 h-4.5 " + (it.active ? "text-[#FF4D9D]" : "")} size={18} />
-                <span className="flex-1 text-left font-medium">{it.label}</span>
-                {it.live && (
-                  <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-red-500/15 border border-red-500/40 text-[9px] font-bold tracking-wider text-red-300">
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse-dot" /> LIVE
-                  </span>
-                )}
-                {it.active && <ChevronRight className="w-3.5 h-3.5 opacity-60" />}
-              </button>
-            </li>
-          ))}
+          {items.map((it) => {
+            const isActive = it.label === activeTab;
+            return (
+              <li key={it.label}>
+                <button
+                  onClick={() => setActiveTab(it.label)}
+                  className={[
+                    "w-full group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200",
+                    isActive
+                      ? "bg-gradient-to-r from-[rgba(123,97,255,0.25)] to-[rgba(255,77,157,0.12)] text-white shadow-glow-purple border border-white/10"
+                      : "text-foreground/75 hover:bg-white/5 hover:text-white",
+                  ].join(" ")}
+                >
+                  <it.icon className={"w-4.5 h-4.5 " + (isActive ? "text-[#FF4D9D]" : "")} size={18} />
+                  <span className="flex-1 text-left font-medium">{it.label}</span>
+                  {it.live && (
+                    <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-red-500/15 border border-red-500/40 text-[9px] font-bold tracking-wider text-red-300">
+                      <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse-dot" /> LIVE
+                    </span>
+                  )}
+                  {isActive && <ChevronRight className="w-3.5 h-3.5 opacity-60" />}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </nav>
 
@@ -210,7 +277,7 @@ function Header({ onSOS }: { onSOS: () => void }) {
 }
 
 /* ---------------- Live Location Map ---------------- */
-function LiveLocationCard({
+export function LiveLocationCard({
   mode, onModeChange, center, user, incidents, geofenceRadius,
 }: {
   mode: Mode; onModeChange: (m: Mode) => void;
@@ -388,7 +455,7 @@ function MapVisual({ color, mode }: { color: string; mode: Mode }) {
 }
 
 /* ---------------- Safe Status Banner ---------------- */
-function SafeStatusBanner() {
+export function SafeStatusBanner() {
   return (
     <div className="relative rounded-3xl p-5 overflow-hidden border border-emerald-400/20"
       style={{ background: "linear-gradient(135deg, rgba(46,210,168,0.18), rgba(63,182,255,0.08))" }}>
@@ -413,7 +480,7 @@ function SafeStatusBanner() {
 
 /* ---------------- Ambient Listening ---------------- */
 type AudioState = ReturnType<typeof useAmbientAudio>;
-function AmbientListening({ audio, onSimulate }: { audio: AudioState; onSimulate: () => void }) {
+export function AmbientListening({ audio, onSimulate }: { audio: AudioState; onSimulate: () => void }) {
   const { enabled, setEnabled, level, threatScore, error } = audio;
   const detected = threatScore > 0.3;
   return (
@@ -505,7 +572,7 @@ function LiveWaveform({ level, active }: { level: number; active: boolean }) {
 }
 
 /* ---------------- Safe Word ---------------- */
-function SafeWordCard() {
+export function SafeWordCard() {
   const [word, setWord] = useState("SUNFLOWER");
   return (
     <div className="glass rounded-3xl p-5 flex flex-col">
@@ -535,7 +602,7 @@ function SafeWordCard() {
 }
 
 /* ---------------- Quick Actions ---------------- */
-function QuickActions() {
+export function QuickActions() {
   const actions = [
     { icon: PhoneCall, label: "Fake Call", color: "#FF4D9D" },
     { icon: Mic, label: "Record Audio", color: "#7B61FF" },
@@ -569,7 +636,7 @@ function QuickActions() {
 }
 
 /* ---------------- Trusted Contacts ---------------- */
-function TrustedContacts() {
+export function TrustedContacts() {
   const contacts = [
     { name: "Akshay Sharma", rel: "Brother", phone: "+91 98XXX 12340", color: "from-[#FF4D9D] to-[#7B61FF]" },
     { name: "Priya Reddy", rel: "Best Friend", phone: "+91 98XXX 87362", color: "from-[#7B61FF] to-[#4DA3FF]" },
@@ -610,7 +677,7 @@ function TrustedContacts() {
 }
 
 /* ---------------- Geofence ---------------- */
-function GeofenceCard({ radius, onRadiusChange }: { radius: number; onRadiusChange: (v: number) => void }) {
+export function GeofenceCard({ radius, onRadiusChange }: { radius: number; onRadiusChange: (v: number) => void }) {
   const zones = [
     { icon: Home, label: "Home", color: "#2ED2A8", on: true },
     { icon: Building2, label: "Office", color: "#4DA3FF", on: true },
@@ -669,7 +736,7 @@ function Toggle({ on: initial }: { on: boolean }) {
 }
 
 /* ---------------- Buddy Match ---------------- */
-function BuddyMatch() {
+export function BuddyMatch() {
   return (
     <div className="glass rounded-3xl p-5 relative overflow-hidden">
       <div className="absolute -right-8 -bottom-8 w-32 h-32 rounded-full bg-[#7B61FF]/15 blur-3xl" />
@@ -693,7 +760,7 @@ function BuddyMatch() {
 }
 
 /* ---------------- Journey History ---------------- */
-function JourneyHistory() {
+export function JourneyHistory() {
   const badges = [
     { label: "Night Traveler", icon: Moon, from: "#7B61FF", to: "#4DA3FF" },
     { label: "Solo Explorer", icon: Sparkles, from: "#FF4D9D", to: "#7B61FF" },
@@ -741,7 +808,7 @@ function JourneyHistory() {
 }
 
 /* ---------------- Bottom Banner ---------------- */
-function BottomBanner() {
+export function BottomBanner() {
   return (
     <div className="relative rounded-3xl overflow-hidden p-6 flex items-center justify-between gap-6"
       style={{ background: "linear-gradient(135deg, #FF4D9D 0%, #7B61FF 100%)" }}>

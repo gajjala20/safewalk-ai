@@ -1,0 +1,69 @@
+import React from "react";
+import { Canvas } from "@react-three/fiber";
+import { OrbitControls, Environment, Float, useGLTF } from "@react-three/drei";
+
+function RingModel() {
+  const { scene } = useGLTF("/src/models/ring.glb");
+
+  return (
+    <primitive
+      object={scene}
+      scale={2}
+      position={[0, -0.3, 0]}
+      rotation={[0, Math.PI / 4, 0]}
+    />
+  );
+}
+
+export default function RotatingRing() {
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "450px",
+      }}
+    >
+      <Canvas camera={{ position: [0, 0, 4], fov: 45 }}>
+        {/* Ambient Light */}
+        <ambientLight intensity={1.5} />
+
+        {/* Blue Neon Light */}
+        <pointLight
+          position={[3, 2, 2]}
+          intensity={40}
+          color="#00d9ff"
+        />
+
+        {/* Purple Neon Light */}
+        <pointLight
+          position={[-3, 2, 2]}
+          intensity={35}
+          color="#bb00ff"
+        />
+
+        {/* Gold Reflection */}
+        <spotLight
+          position={[0, 5, 5]}
+          intensity={50}
+          angle={0.4}
+        />
+
+        <Environment preset="city" />
+
+        <Float
+          speed={2}
+          rotationIntensity={1}
+          floatIntensity={1}
+        >
+          <RingModel />
+        </Float>
+
+        <OrbitControls
+          enableZoom={false}
+          autoRotate
+          autoRotateSpeed={1}
+        />
+      </Canvas>
+    </div>
+  );
+}
